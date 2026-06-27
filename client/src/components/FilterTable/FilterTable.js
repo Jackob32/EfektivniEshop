@@ -270,10 +270,12 @@ export class FilterTable extends Component {
         return row; // must return the data which you want to be exported
     }
 
-    componentWillReceiveProps(nextProps) {
-        this.setState({
-            data: nextProps.data
-        });
+    componentDidUpdate(prevProps) {
+        if (prevProps.data !== this.props.data) {
+            this.setState({
+                data: this.props.data
+            });
+        }
     }
 
     editable() {

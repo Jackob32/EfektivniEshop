@@ -1,46 +1,66 @@
 /**
  * Created by Jakub on 25.04.2017.
+ * Updated: 2025 - Modernized for Node 22 and current dependencies
  */
-let express = require('express');
-let mongoose = require('mongoose');
-let bodyParser = require('body-parser');
-let router = express.Router()
+const express = require('express');
+const mongoose = require('mongoose');
+const bodyParser = require('body-parser');
+const cors = require('cors');
+const router = express.Router();
 
 exports.configure = function (app) {
     app.set('port', (process.env.PORT || 3001));
-    app.use(bodyParser.urlencoded({extended: true}));
+    app.use(bodyParser.urlencoded({ extended: true }));
     app.use(bodyParser.json());
+
     if (process.env.NODE_ENV === 'production') {
         app.use(express.static('client/build'));
     } else {
-        app.use(express.static(process.cwd() + './public'));
+        app.use(express.static(`${process.cwd()}/public`));
     }
-    app.use('/api', router);
-    app.use(function (req, res, next) {
-        res.setHeader('Access-Control-Allow-Origin', '*');
-        res.setHeader('Access-Control-Allow-Credentials', 'true');
-        res.setHeader('Access-Control-Allow-Methods', 'GET,HEAD,OPTIONS,POST,PUT,DELETE');
-        res.setHeader('Access-Control-Allow-Headers', 'Access-Control-Allow-Headers, Origin,Accept, X-Requested-With, Content-Type, Access-Control-Request-Method, Access-Control-Request-Headers');
-        //and remove cacheing so we get the most recent comments
+
+    // Configure CORS properly instead of wildcard
+    const corsOptions = {
+        origin: (process.env.ALLOWED_ORIGINS || 'http://localhost:3000').split(','),
+        credentials: true,
+        methods: ['GET', 'HEAD', 'OPTIONS', 'POST', 'PUT', 'DELETE'],
+        allowedHeaders: [
+            'Content-Type',
+            'Authorization',
+            'X-Requested-With',
+            'Access-Control-Request-Method',
+            'Access-Control-Request-Headers'
+        ],
+        optionsSuccessStatus: 200,
+    };
+    app.use(cors(corsOptions));
+
+    // Cache control header
+    app.use((req, res, next) => {
         res.setHeader('Cache-Control', 'no-cache');
         next();
     });
 
-    if (process.env.NODE_ENV === 'production') {
-        app.set('db uri', 'mongodb://heroku_hqzgd49g:vvtdjfb6bc3tueomj8vnv8hsn6@ds139761.mlab.com:39761/heroku_hqzgd49g');
-        console.log('mongodb://heroku_hqzgd49g:vvtdjfb6bc3tueomj8vnv8hsn6@ds139761.mlab.com:39761/heroku_hqzgd49g');
-    } else {
-        app.set('db uri', 'mongodb://localhost/efectiveeshop');
-    }
+    app.use('/api', router);
+
+    // Get MongoDB URI from environment or use default
+    const mongoUri = process.env.MONGODB_URI || 'mongodb://localhost/efectiveeshop';
+    app.set('db uri', mongoUri);
 };
 
 exports.connect = function (app) {
-    mongoose.Promise = global.Promise;
-    try {
-        mongoose.connect(app.get('db uri'));
-        console.log('connecting to mongoDB');
-    } catch (e) {
-        console.log('ERROR: could not connect to mongoDB. Is it running? (use `mongod`)');
-        process.exit(1);
-    }
+    const mongoUri = app.get('db uri');
+    mongoose.connect(mongoUri, {
+        useNewUrlParser: true,
+        useUnifiedTopology: true,
+        serverSelectionTimeoutMS: 5000,
+    })
+        .then(() => {
+            console.log(`✓ Connected to MongoDB: ${mongoUri.split('@')[1] || mongoUri}`);
+        })
+        .catch((err) => {
+            console.error('✗ MongoDB connection failed:', err.message);
+            console.error('Make sure MongoDB is running. For local dev: mongod');
+            process.exit(1);
+        });
 };

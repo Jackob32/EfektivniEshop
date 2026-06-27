@@ -116,10 +116,12 @@ class FilterableTable extends Component {
             // nonEditableRows: this.props.editable || this.editable
         };
     }
-    componentWillReceiveProps(nextProps){
-        this.setState({
-            data:nextProps.data
-        });
+    componentDidUpdate(prevProps) {
+        if (prevProps.data !== this.props.data) {
+            this.setState({
+                data: this.props.data
+            });
+        }
     }
     editable() {
         return ['price', 'deliverytime'];

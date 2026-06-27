@@ -1,12 +1,20 @@
-import React, {Component} from 'react';
-import {connect} from 'react-redux';
+import React, { useEffect, useState } from 'react';
+import { connect } from 'react-redux';
 import 'react-select-plus/dist/react-select-plus.css';
 import Select from '../../../components/Forms/Select/Select';
 import TextArea from '../../../components/Forms/TextArea/TextArea';
 import Input from '../../../components/Forms/Input/Input';
-import {FormSection, reducer as formReducer, Field, reduxForm, initialize, stopSubmit, startSubmit} from 'redux-form'
-import {SubmissionError} from 'redux-form';
-import  MyFetch from '../../../functions';
+import {
+    FormSection,
+    reducer as formReducer,
+    Field,
+    reduxForm,
+    initialize,
+    stopSubmit,
+    startSubmit
+} from 'redux-form';
+import { SubmissionError } from 'redux-form';
+import MyFetch from '../../../functions';
 import Address from '../../../components/Address/Address';
 
 function IsNumeric(input) {
@@ -36,119 +44,165 @@ function warn(values) {
 
     return warnings;
 };
-class BasicForm extends Component {
-    constructor(props) {
-        super(props);
-        this.state = {
-            backspaceRemoves: true,
-            multi: true,
-            redirectToNewPage: false,
-            update: props.update,
-            headline: props.headline,
-            id: props.id,
-            connected: true
-        };
-        this.handleInitialize = this.handleInitialize.bind(this);
-        this.submit = this.submit.bind(this);
-    }
+function BasicForm(props) {
+    const [connected, setConnected] = useState(true);
 
-    componentWillMount() {
-        this.handleInitialize();
-    }
+    useEffect(() => {
+        handleInitialize();
+    }, []);
 
-    submit(values) {
-        startSubmit("InfoForm");
-        let options = {
+    const handleInitialize = () => {
+        MyFetch('/api/settings/info')
+            .then((data) => {
+                props.initialize(data);
+                setConnected(true);
+            })
+            .catch((error) => {
+                setConnected(false);
+            });
+    };
+
+    const submit = (values) => {
+        startSubmit('InfoForm');
+        const options = {
             method: 'PUT',
             body: JSON.stringify(values)
         };
-        return MyFetch('/api/settings/info', options).then(data => {
-            stopSubmit("InfoForm");
-        }).catch(error => {
-            throw new SubmissionError({
-                _error: 'Chyba při vkládání',
+        return MyFetch('/api/settings/info', options)
+            .then((data) => {
+                stopSubmit('InfoForm');
+            })
+            .catch((error) => {
+                throw new SubmissionError({
+                    _error: 'Chyba při vkládání'
+                });
             });
-        });
-    }
+    };
 
-    handleInitialize() {
-        MyFetch('/api/settings/info').then(data => {
-            this.props.initialize(data);
-            this.setState({connected: true});
-        }).catch(error => {
-            this.setState({connected: false});
-        });
-    }
+    const {
+        dirty,
+        submitFailed,
+        submitSucceeded,
+        handleSubmit,
+        pristine,
+        reset,
+        submitting,
+        error
+    } = props;
 
-    render() {
-        const {dirty,submitFailed,submitSucceeded, handleSubmit, pristine, reset, submitting, error} = this.props;
-        return (
-            <div className="animated fadeIn">
-                <form onSubmit={handleSubmit(this.submit)}>
-                    <div className="col-sm-12 col-md-12 col-lg-12">
+    return (
+        <div className="animated fadeIn">
+            <form onSubmit={handleSubmit(submit)}>
+                <div className="col-sm-12 col-md-12 col-lg-12">
+                    {!connected && (
+                        <div className="card card-inverse card-danger">
+                            <div className="card-header">
+                                <strong>Chyba připojení k serveru</strong>
+                            </div>
+                        </div>
+                    )}
 
-                        {!this.state.connected &&  <div className="card card-inverse card-danger">
-                            <div className="card-header"><strong>Chyba připojení k serveru</strong></div>
-                        </div>}
-
-                        <div className="row">
-                            <div className="col-sm-12 col-md-6">
-                                <div className="card">
-                                    <div className="card-header">
-                                        <strong>Základní informace</strong>
-                                    </div>
-                                    <div className="card-block">
-                                        <Field name="nameEshop" type="text" label="Název Eshopu" component={Input}/>
-
-                                        <Field name="mobilePhone" type="text" label="Mobilní Telefon"
-                                               component={Input}/>
-                                        <Field name="phone" type="text" label="Telefon" component={Input}/>
-                                        <Field name="description" type="text" label="Info Kreditní karty"
-                                               component={TextArea}/>
-                                    </div>
+                    <div className="row">
+                        <div className="col-sm-12 col-md-6">
+                            <div className="card">
+                                <div className="card-header">
+                                    <strong>Základní informace</strong>
                                 </div>
+                                <div className="card-block">
+                                    <Field
+                                        name="nameEshop"
+                                        type="text"
+                                        label="Název Eshopu"
+                                        component={Input}
+                                    />
 
-                                <div className="card">
-                                    <div className="card-header">
-                                        <strong>Platební informace</strong>
-                                    </div>
-                                    <div className="card-block">
-                                        <Field name="bankCode" type="text" label="Kod banky" component={Input}/>
-                                        <Field name="creditCardInfo" type="text" label="Kreditni karta"
-                                               component={Input}/>
-                                    </div>
+                                    <Field
+                                        name="mobilePhone"
+                                        type="text"
+                                        label="Mobilní Telefon"
+                                        component={Input}
+                                    />
+                                    <Field
+                                        name="phone"
+                                        type="text"
+                                        label="Telefon"
+                                        component={Input}
+                                    />
+                                    <Field
+                                        name="description"
+                                        type="text"
+                                        label="Info Kreditní karty"
+                                        component={TextArea}
+                                    />
                                 </div>
                             </div>
-                            <FormSection name="address">
-                                <Address name="Adresa Eshopu" onstart="open"/>
-                            </FormSection>
 
-                            <div>
-                                {error && <div className="row"><strong>{error}</strong></div>}
-                                <div className="card-footer">
-                                    {!submitFailed &&  <button className="btn btn-sm btn-primary" type="submit"
-                                                               disabled={pristine || submitting}>
-                                        {submitSucceeded && <i className="fa fa-check"></i>}
+                            <div className="card">
+                                <div className="card-header">
+                                    <strong>Platební informace</strong>
+                                </div>
+                                <div className="card-block">
+                                    <Field
+                                        name="bankCode"
+                                        type="text"
+                                        label="Kod banky"
+                                        component={Input}
+                                    />
+                                    <Field
+                                        name="creditCardInfo"
+                                        type="text"
+                                        label="Kreditni karta"
+                                        component={Input}
+                                    />
+                                </div>
+                            </div>
+                        </div>
+                        <FormSection name="address">
+                            <Address name="Adresa Eshopu" onstart="open" />
+                        </FormSection>
+
+                        <div>
+                            {error && (
+                                <div className="row">
+                                    <strong>{error}</strong>
+                                </div>
+                            )}
+                            <div className="card-footer">
+                                {!submitFailed && (
+                                    <button
+                                        className="btn btn-sm btn-primary"
+                                        type="submit"
+                                        disabled={pristine || submitting}
+                                    >
+                                        {submitSucceeded && <i className="fa fa-check" />}
                                         Odeslat
-                                    </button>}
-                                    {submitFailed &&   <button className="btn btn-sm btn-warning" type="submit"
-                                                               disabled={pristine || submitting}>
-                                        <i className="fa fa-warning"></i>
-                                        Odeslat
-                                    </button>}
-                                    <button className="btn btn-sm btn-danger" type="button"
-                                            disabled={pristine || submitting} onClick={reset}>
-                                        Reset
                                     </button>
-                                </div>
+                                )}
+                                {submitFailed && (
+                                    <button
+                                        className="btn btn-sm btn-warning"
+                                        type="submit"
+                                        disabled={pristine || submitting}
+                                    >
+                                        <i className="fa fa-warning" />
+                                        Odeslat
+                                    </button>
+                                )}
+                                <button
+                                    className="btn btn-sm btn-danger"
+                                    type="button"
+                                    disabled={pristine || submitting}
+                                    onClick={reset}
+                                >
+                                    Reset
+                                </button>
                             </div>
-
                         </div>
                     </div>
-                </form>
-            </div>
-        )
-    }
+                </div>
+            </form>
+        </div>
+    );
 }
 
 const Reform = reduxForm({

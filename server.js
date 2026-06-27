@@ -1,3 +1,6 @@
+//Load environment variables
+require('dotenv').config();
+
 //main application
 let app = require('./server/app');
 //start listening on port
